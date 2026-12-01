@@ -3,6 +3,21 @@
 Each release is on the repository's
 [Releases page](https://github.com/gordon777dye/BR-language-server-extn/releases), with its `.vsix`.
 
+## 0.1.5 — 2026-12-01
+
+- **Compile works without the kit.** The extension now ships a BR (`br/`: the x64 Release server,
+  the client DLL it loads, and `brconfig.brls`). *Compile*, *Run* and the other BR commands use it
+  when no `br.run.*` setting, `$BR_EXE`/`$BR_AI_UTIL`/`$BR_AI_USER`, or `context\dev\tools` names
+  one. Before, an application without `context\` got "cannot find BR". The bundled configuration
+  sets `OPTION 60`, so what it compiles loads in BR 4.3. With no `context\`, relative `br.run.*`
+  paths are taken from the workspace folder.
+- **A `br` task type**, so *Run Build Task* (Ctrl+Shift+B outside a BR editor) and `tasks.json`
+  can compile: `{ "type": "br", "command": "compile", "file": "${file}" }`, or with no `file` the
+  active editor's. Lexi files are expanded first, as *Compile* does. The task's terminal shows the
+  result as `file:line`. In a BR editor, Ctrl+Shift+B still compiles straight away.
+- **The bundled BR is under the Business Rules License Agreement,** included as `br/LICENSE.md`
+  and in `THIRD-PARTY-NOTICES.md`.
+
 ## 0.1.4 — 2026-11-25
 
 - **Command options are checked as BR checks them,** in `EXECUTE` strings. Each command takes only

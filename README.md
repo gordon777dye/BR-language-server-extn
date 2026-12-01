@@ -50,7 +50,7 @@ and Lexi.
 ## Installing
 
 1. Open the [newest release](https://github.com/gordon777dye/BR-language-server-extn/releases/latest)
-   and download its `.vsix`, named `brls-<version>.vsix` (for example `brls-0.1.4.vsix`).
+   and download its `.vsix`, named `brls-<version>.vsix` (for example `brls-0.1.5.vsix`).
 2. Install it in either of these ways:
    - **From a terminal:** `code --install-extension brls-<version>.vsix`
    - **In VS Code:** open the Extensions view, then **…** (Views and More Actions) →
@@ -396,13 +396,36 @@ keep editing while it works.
 
 | Command | Key | What it does |
 |---|---|---|
-| **BR: Compile with BR** | Ctrl+Shift+B | Saves the file and has BR load it as source and save it compiled, beside the source: `prog.brs` and `prog.br.brs` become `prog.br`, and `.wbs` becomes `.wb`. A Lexi file is expanded first. BR's error, if any, appears on the line it names. Also on the editor tab's context menu. |
+| **BR: Compile with BR** | Ctrl+Shift+B in a BR editor | Saves the file and has BR load it as source and save it compiled, beside the source: `prog.brs` and `prog.br.brs` become `prog.br`, and `.wbs` becomes `.wb`. A Lexi file is expanded first. BR's error, if any, appears on the line it names. Also on the editor tab's context menu, and as a build task (below). |
 | **BR: Run with BR** | Ctrl+Shift+R | Compiles a source file, then starts the program in BR's own window. Also on the context menu of a source or compiled program in the Explorer. |
 | **BR: Toggle Compile on Save** | Click the status bar item | Compiles a BR file every time you save it (`br.compile.onSave`). The status bar shows whether it's on. |
 | **BR: View Compiled Program** | Explorer context menu on a `.br`, `.bro`, `.wb` or `.wbo` file | Opens BR's listing of a compiled program, read-only. |
 | **BR: Decompile to Source** | Explorer context menu on a compiled program | Writes the program's listing to a source file, asking before overwriting one. Off until you set `br.run.allowDecompile`, because a project that keeps its masters as source shouldn't have them overwritten from compiled programs. Viewing a listing is always allowed. |
 | **BR: Search Compiled Programs (LIST)** | Ctrl+Alt+F | Runs BR's own `LIST` search over every compiled program in the workspace (see below). |
 | **BR: Show BR Runtime Info** | — | Shows BR's `STATUS` reports for the BR brls runs. |
+
+**Compiling as a build task.** The `br` task type compiles too, so *Terminal > Run Build Task*
+(Ctrl+Shift+B anywhere but a BR editor) offers **br: compile current file**, which compiles the
+active editor's file. In `tasks.json` a task can name the file, and making it the default build
+task skips the pick:
+
+```json
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "type": "br",
+      "command": "compile",
+      "file": "${file}",
+      "group": { "kind": "build", "isDefault": true }
+    }
+  ]
+}
+```
+
+`file` is relative to the workspace folder, and variables such as `${file}` work. The task's
+terminal shows the result as `file:line`, which you can click; the error also appears on the line,
+as with the command.
 
 **Searching compiled programs.** It's the only search that sees a program whose source is gone.
 - Enter one to three quoted terms: `'text'` matches any case, `"TEXT"` matches exact case, and `~`
@@ -413,7 +436,8 @@ keep editing while it works.
 <a id="telling-brls-where-br-is"></a>
 ### Telling brls where BR is
 
-These commands need three files and an application root.
+These commands need three files and an application root. The extension carries a BR of its own
+(Windows only), so with nothing set they still work: see *The bundled BR* below.
 
 | What | Setting | Environment variable | Used by |
 |---|---|---|---|
@@ -422,14 +446,27 @@ These commands need three files and an application root.
 | An interactive configuration | `br.run.interactiveConfig` | `BR_AI_USER` | Run |
 
 - **Order of precedence:** the setting, then the environment variable, then the copy in the BR
-  reference kit, if `br.referenceRoot` names one.
+  reference kit (`dev/tools/`), then the BR bundled with the extension.
+- **The kit** is the folder `BR_CONTEXT_KIT` names, else the one `br.referenceRoot` names, else the
+  first folder holding `br_tree/` and `dev/` found by looking in the first workspace folder, and in
+  a `context` folder inside it, then upward from there.
+- **A setting or variable that names a missing file is an error.** brls doesn't fall back past it.
+  A kit without the file falls through to the bundled BR.
 - **All three must exist.** brls finds them together, so even Compile needs the interactive
   configuration to exist.
 - **Relative paths** are taken from the application root.
 - **The application root** is `APP_ROOT` if set; otherwise the folder containing the kit's
-  `context` folder.
+  `context` folder; otherwise the first workspace folder.
 
-So without the kit, set `APP_ROOT` and the three files.
+<a id="the-bundled-br"></a>
+**The bundled BR.** The extension's `br` folder holds BR 5.0's x64 Release server, the client DLL
+it loads from its own folder, and `brconfig.brls`, which serves as both configurations. It is the
+last resort, so a project without the kit can compile with nothing set. The configuration sets
+`OPTION 60`, so what it compiles loads in BR 4.3, and has no `DRIVE` lines: brls gives BR full paths.
+BR keeps its `WBSERVER.DAT` in the same folder. Without a license file it runs unlicensed, limited
+to 4 concurrent network instances. It is licensed under the Business Rules License Agreement,
+in `br/LICENSE.md` and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). To compile with your own BR and configuration, set the three
+files above.
 
 brls runs BR unattended on a copy of your unattended configuration, with its `LOGGING` lines
 replaced by the job's own log. Your configuration and its log are never touched.
@@ -711,9 +748,9 @@ Every setting is in the `br` section of your settings; search for `br.` in the S
 | `br.snippets.fileio` | `false` | Offer the FileIO snippets |
 | `br.lexi.lineMarkers` | `true` | Put BR's line-count markers in Show Lexi Expansion |
 | `br.lexi.dialect` | none | The project's Lexi dialect file, relative to the workspace folder. Empty means `lexi.json` in the workspace folder if there is one (see [Customizing Lexi](#customizing-lexi)) |
-| `br.run.executable` | `$BR_EXE`, then the kit's | The BR that the run commands start |
-| `br.run.unattendedConfig` | `$BR_AI_UTIL`, then the kit's | The configuration BR runs unattended on |
-| `br.run.interactiveConfig` | `$BR_AI_USER`, then the kit's | The configuration Run starts the program on |
+| `br.run.executable` | `$BR_EXE`, then the kit's, then the bundled | The BR that the run commands start |
+| `br.run.unattendedConfig` | `$BR_AI_UTIL`, then the kit's, then the bundled | The configuration BR runs unattended on |
+| `br.run.interactiveConfig` | `$BR_AI_USER`, then the kit's, then the bundled | The configuration Run starts the program on |
 | `br.run.allowDecompile` | `false` | Let Decompile write a source file |
 | `br.compile.onSave` | `false` | Compile each BR file when it's saved |
 | `br.filelay.folders` | `["filelay"]` | Folders whose files are FileIO layouts |
@@ -759,8 +796,8 @@ in that channel.
 | "brls has no server for darwin" (or another platform) | The package bundles brls for Windows and Linux only. Set `br.server.path`. |
 | Enter doesn't number the next line | `editor.formatOnType` is off for BR files in your settings, or `br.autoLineNumbers.enabled` is off. |
 | Box-drawing or accented characters look wrong | The file was opened in another encoding. BR source is CP437, which the extension sets for BR files; check for an `files.encoding` override. |
-| Compile or Run says "cannot tell where the application is" | Set `APP_ROOT`, or `br.referenceRoot` to the BR reference kit. See [Telling brls where BR is](#telling-brls-where-br-is). |
-| Compile or Run says "no BR executable" or a configuration doesn't exist | Set `br.run.executable`, `br.run.unattendedConfig` and `br.run.interactiveConfig`, or their environment variables. |
+| Compile or Run says "cannot tell where the application is" | Open the application's folder, or set `APP_ROOT`, or `br.referenceRoot` to the BR reference kit. See [Telling brls where BR is](#telling-brls-where-br-is). |
+| Compile or Run says "no BR executable" or a configuration doesn't exist | A setting or environment variable names a file that isn't there: correct it, or clear it to use the kit's or the [bundled BR](#the-bundled-br). Off Windows there is no bundled BR, so set `br.run.executable`, `br.run.unattendedConfig` and `br.run.interactiveConfig`, or their environment variables. |
 | Decompile refuses | Set `br.run.allowDecompile`. |
 | "No such library program" never appears | It's only reported when `br.closedWorkspace` is on. |
 | Lexi files suddenly full of errors after editing `lexi.json` | The dialect file was refused, and brls fell back to its built-in dialect. The error on `lexi.json` says why. |
