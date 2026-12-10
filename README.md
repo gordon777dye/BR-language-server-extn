@@ -50,7 +50,7 @@ and Lexi.
 ## Installing
 
 1. Open the [newest release](https://github.com/gordon777dye/BR-language-server-extn/releases/latest)
-   and download its `.vsix`, named `brls-<version>.vsix` (for example `brls-0.1.7.vsix`).
+   and download its `.vsix`, named `brls-<version>.vsix` (for example `brls-0.1.8.vsix`).
 2. Install it in either of these ways:
    - **From a terminal:** `code --install-extension brls-<version>.vsix`
    - **In VS Code:** open the Extensions view, then **…** (Views and More Actions) →

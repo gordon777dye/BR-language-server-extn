@@ -3,6 +3,13 @@
 Each release is on the repository's
 [Releases page](https://github.com/gordon777dye/BR-language-server-extn/releases), with its `.vsix`.
 
+## 0.1.8 — 2026-12-10
+
+- **Hover and help carry the latest BR 5.04 reference text:** error 2117 ("The program did not
+  load completely") has its page, errors 304, 1030 and 1036 describe what BR 5.04 adds (a
+  structure parameter given something else, `FD` fields), and FORM's `ZD` format says how it is
+  stored: one digit a byte, a negative number's last digit overpunched.
+
 ## 0.1.7 — 2026-12-09
 
 - **A numeric array section in parentheses is an array where a function takes one,** as BR reads
