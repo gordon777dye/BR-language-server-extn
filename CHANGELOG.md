@@ -3,6 +3,138 @@
 Each release is on the repository's
 [Releases page](https://github.com/gordon777dye/BR-language-server-extn/releases), with its `.vsix`.
 
+## 0.1.7 — 2026-12-09
+
+- **A numeric array section in parentheses is an array where a function takes one,** as BR reads
+  it with `OPTION 88` on: `SUM(N(5:8))`, `SRCH(N(5:8),70)`, `UDIM`, `AIDX` and `DIDX` no longer
+  report error 1042.
+- **An array where a value is owed is reported with BR's own error (new rule `array-as-value`).**
+  `N(5:8)`, `N[5:8]` or `MAT N` as a value is 1026 in LET, PRINT, WRITE, READ and INPUT (1030 where
+  a string is wanted), 1040 in IF and FOR, 1006 in ON and FIELDS, and 1000 in DO, LOOP and RESTORE.
+  In a PRINT, INPUT or WRITE list an array inside a function's arguments is typed by its elements:
+  `PRINT LEN(MAT N)` is 1042, as in BR. Arrays passed to a user function are left alone.
+- **READ and CHAIN cite BR's codes by position.** In a READ with no file number, a function call or
+  an array as the first item is 4100, and 1032 later; in CHAIN, the first argument after the
+  program name is 1000 and a later literal or function call 1032.
+- **CALL is reported as BR reports it:** a reserved name with no function or statement behind it,
+  error 1042 (`CALL X(1)`, `LET X=CALL`, `CALL=5`), or 1000 as the first statement after THEN or
+  ELSE. Before, brls said only that something was unexpected.
+- **A function defined inside a block (1131, new rule `def-in-block`).** A DEF — one-line or
+  multi-line, DEF LIBRARY too — reached while a FOR, DO, block IF or SELECT is open, or an FNEND
+  reached while a block begun inside the function is still open, is error 1131 from BR's check of
+  the whole program. Reported once for each block.
+- **FNEND with no DEF open (306, new rule `fnend-without-def`)**, such as a second FNEND, or one
+  after a single-line DEF, and **FNEND in a THEN clause (1130, new rule `fnend-in-then`)**. FNEND
+  after ELSE, and END DEF after THEN, still end the function, as in BR.
+- **Completion after `EXIT FOR ` and `EXIT SELECT `** knows the statement is complete. Before, it
+  offered nothing at all.
+- Each case above was checked against the kit's BR 5.04.
+
+## 0.1.6 — 2026-12-05
+
+- **Subscripts in brackets (BR 5.04).** `A[3]`, `M[1,2]`, `DIM A[5]`, `MAT A[10]`, a section
+  with no `MAT` before it (`PRINT NAMES$[1:5]`, `MAT A[1:2]=A[3:4]`), and an element's substring
+  `NAMES$[2](1:1)` all parse as BR 5.04 reads them. Brackets after a function are reported as BR
+  reports them (`FNT[2]` 1026, `VAL["1"]` 1042), and so is a substring in brackets, `A$[3][2:3]`.
+  **New setting `br.option88`** (on by default) says the program is compiled with configuration
+  `OPTION 88` on, which still accepts subscripts in parentheses. Off, brls reports each one with
+  BR's error 1137 — `A(3)`, `DIM A(5)`, `MAT A$(2:5)`, `MAT A = B(1:3)` — and leaves substrings
+  such as `A$(2:3)` alone; `brls -check -option88=false` does the same. Checked against the kit's
+  BR over 176 QSMRP programs: every 1137 BR reports, brls reports on the same statement.
+- **STRUCT (BR 5.04).** `STRUCT CUST@ NAME$, MAT ADDR$, BAL, ADR@` parses, and so do member paths
+  (`CUST@.ADR@.ZIP$`, `C@.BAL`), members by position (`CUST@[2]`, `CUST@[NAME$]`), sections
+  (`CUST@[NAME$:BAL]`) and structures passed to functions. As the line is read: a whole structure
+  or a section where it is not a value (1136: `LET X=CUST@`, `PRINT MAT CUST@`,
+  `FNX(CUST@[1:2])`), a STRUCT after another statement (1100) or with nothing after its name
+  (1026). From the whole program, as BR's check before the first line does: a member path the
+  structure does not have, or a structure no STRUCT declares (213), and a STRUCT whose name lacks
+  `@`, a structure declared twice, a member named twice, a structure that contains itself, or a
+  member only STRUCT names (214) — new toggle `br.diagnostics.structures`. A structure is a symbol:
+  find-references and rename reach every path that starts from it, and `C@.BAL` in a function is
+  a use of its parameter `C@`.
+- **A structure member of the wrong type (215), and a structure parameter given something else (304).**
+  Where a number is wanted, `CUST@[1]` whose first member is a string — or an array, or a structure —
+  is error 215, and the same where a string is wanted; so is `MAT T@ = S@` when one position pairs
+  members of different kinds, and a MAT between a structure and an array. Reported when the position
+  is a number written out or a member's name (`CUST@[NAME$]`); new rule `struct-member-type`, under
+  `br.diagnostics.structures`. A number, a string, a literal or a member such as `S@.A` passed for a
+  structure parameter, `DEF FNX(C@)`, is error 304 (`argument-type`), and so is a structure passed
+  for any other parameter (BR 5.05); a member structure, `S@.T@`, is a structure. Each case checked against BR 5.05 by br50's `br/parsetest/structtest.py`.
+- **A string where a number is wanted is error 1026, as in BR.** `12+M$`, `M$*2`, `-M$`,
+  `Q AND M$` and `12+(M$="B")` passed brls and fail BR's LOAD. The last looks like a comparison
+  but is not one: outside IF, WHILE and UNTIL a single `=` assigns, so `(M$="B")` stores "B" in
+  `M$` and yields a string. The message says to write `==`. A string that runs on into a
+  comparison is still accepted, as BR accepts it (`12+OPTION$(18)=="B"`,
+  `(D$:=FND$(X)=="Y")`). A LET's two sides are now typed for any value, not only a name or a
+  literal: `P=STR$(Q)` and `A$=LEN(B$)` are reported as BR reports them (1026, 1030). Checked
+  against BR 5.04's LOAD … SOURCE CHECK on 75 lines, and across the QSMRP corpus, where it
+  reports nothing BR loads.
+- **`^` raises to a power, as `**` does (BR 5.04),** with the same grouping notes (`2^3^2` is 64,
+  `-2^2` is 4). It was reported as error 1026.
+- **DIR (BR 5.04)** takes several names (`DIR *.brs,*.prc -T`) and the words `PATHS` and `FILES`,
+  anywhere in its operands; under `-O` they are error 1006, as in BR.
+- **Language data from BR 5.04:** the STRUCT keyword and its abbreviation `STR` (STOP is now
+  `STO`), and the pages of the new errors 214, 215, 1136 and 1137.
+- **An error that a file has a character with no CP437 code says where it is:** the line, the
+  column and the character (`'’' (U+2019)`), for Compile on save, Show Lexi Expansion and `brls`'s
+  Lexi commands.
+- **SELECT CASE, EXIT FOR and CONTINUE DO/FOR (BR 5.04).** These now parse as BR 5.04 reads them,
+  and brls checks them as BR's check before a program runs does: a `CASE` or `END SELECT` with no
+  open `SELECT`, or inside an `IF`, `DO` or `FOR` within it (1128); a `SELECT` never closed, or an
+  `END IF` where `END SELECT` is due (1133); a `CASE` after `CASE ELSE` (1129); a `CASE` value of
+  the other type from its `SELECT` (1132); `ELSE` inside a `SELECT` (1125); an `EXIT` or `CONTINUE`
+  outside any block of its kind (1126, 221, 1128); and a `LOOP` or `NEXT` that a `CONTINUE` goes to
+  and that shares its line (1134). As a line is read: a statement after `SELECT` (1100), a `CASE`
+  that does not start its line or has more than two terms with an operator (1129), and anything
+  but another `END` after `END IF` or `END SELECT` (1102). Before, brls rejected most `CASE`
+  values and warned that the rest compiled and did nothing, which was true before 5.04. A `SELECT`
+  folds as a whole and each `CASE` as a branch, and there is a `select` snippet.
+- **`CASE` is the keyword only with a blank after it,** as in BR 5.04: `CASE = 1` is a `CASE`
+  statement (outside a `SELECT`, error 1128), while `CASE=1` and `CASE(1)=2` are assignments to a
+  variable named `CASE`. brls read `CASE = 1` as an assignment.
+- **`SELECT (1+2)` and the like are no longer rejected:** a parenthesised numeric expression where a
+  string or a number may stand was read as a broken string.
+- **The language data is read from BR 5.04's keyword lists,** which BR now keeps in one file. New:
+  the `CHECK` qualifier (`LOAD … SOURCE CHECK`).
+- **FORM's `FD` format (BR 5.04),** a decimal number in 8 bytes: `FD 8`, or `FD 8.d` with d from 0
+  to 99 or a variable. Any other width, or more places, is reported with BR's error 1006. Before,
+  every `FD` was rejected.
+- **Documentation follows the sense of a word, not just its spelling.** Completion in an
+  `EXECUTE` string documents a command's operands as what they are to the command: `CHECK` after
+  `LOAD … SOURCE` points at LOAD's SOURCE CHECK, where it was described as the CHECK box among the
+  screen controls. Hover and completion on a clause keyword show its own topics: the `NEXT` in
+  `READ #1,NEXT` is no longer described as the FOR loop's, nor `TRACE ON`'s `ON` as the ON
+  statement. `brls -keyword` lists each sense's own topics the same way.
+- **Hover and help describe BR 5.04:** `SELECT` and `CASE` have the SELECT CASE topic, `EXIT FOR`
+  and `CONTINUE DO`/`FOR` the loop reference, `FD` the FORM reference, and the new errors 1128,
+  1129, 1132, 1133 and 1134 their pages.
+- **Lexi treats comments as the original Lexi does**, in every dialect: a comment line ending in
+  an operator (`*/`, a lone `/*`) joins the next line; a template string inside `/* … */` is
+  translated; and a `#SELECT#`, `#CASE#`, `#CASE ELSE#` or `#END SELECT#` inside a `!` comment is
+  acted on, so commenting one out with `!` does not remove it (one that only mentions a directive
+  is left as written). These were part of the `legacy` dialect key. The FileIO and ScreenIO masters
+  and ClockWorks' programs now expand byte for byte as the original expands them.
+- **Every Lexi tool from the command line.** What the original Lexi's `fnApplyLexi`,
+  `fnUndoLexi` and its editor tools do, `brls` now does too, with the editor's own code:
+  `-expand` (the BR a file expands to; `-map` writes the original's source map, `-nomarkers`
+  leaves out BR's line-count markers), `-addnumbers` and `-stripnumbers` (to stdout, `-o FILE`,
+  or back to the file with `-w`), `-compile` (Lexi expanded first, BR's error on the source
+  line), `-run`, and `-extract` (a compiled program's source; `-strip` takes the numbers out).
+  `-lexi FILE` names the dialect for all of them. Files are written as BR reads them: CP437,
+  CRLF.
+- **`brls -check` and `brls -e` read Lexi source,** as the BR it expands to, as `-workspace` and
+  the editor do: each finding on its source line with the BR line number it becomes. Before,
+  they read Lexi as BR and reported every `[[name]]` and directive as a syntax error.
+- **`brls -help` explains how to run brls:** a usage summary of each mode — the language server
+  (no flags), `-check`, `-e`, `-workspace`, `-keyword`, `-next`, `-dap`, and the Lexi and BR
+  commands above — with examples and the exit status, before the list of flags.
+- **The bundled BR runs with the legacy options** (`br/brconfig.brls`), which put back what BR
+  4.33 to 5.04 changed: `OPTION 6`, `8`, `22`, `51`, `77`, `79 3`, `81`, `84 0`, `86`, `88` and
+  `CONSOLE OFF`. Among them, `OPTION 22` makes `INDEX` and `OPEN KFNAME=` create Btree rather than
+  Btree2 indexes, `OPTION 51` stops deleted records being reused, and `OPTION 86` keeps comparisons
+  with single-quoted literals exact. A `br.run.*` setting, `$BR_AI_UTIL`/`$BR_AI_USER` or the kit's
+  configuration still takes precedence.
+
 ## 0.1.5 — 2026-12-01
 
 - **Compile works without the kit.** The extension now ships a BR (`br/`: the x64 Release server,

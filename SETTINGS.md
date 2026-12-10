@@ -1,6 +1,6 @@
 # brls settings
 
-<!-- The settings of brls 0.1.5, as the brls extension in this folder reads them. -->
+<!-- The settings of brls 0.1.7, as the brls extension in this folder reads them. -->
 
 brls reads the `br` section. A client may supply it as `initializationOptions` at the
 handshake, in `workspace/didChangeConfiguration`, or by answering brls's `workspace/configuration` request,
@@ -30,6 +30,7 @@ belonging to another tool is named and ignored.
 | `br.run.bundled` | string | none | *(`initializationOptions` only)* The folder of a BR the client ships: `brserver-x64-Release.exe`, its `brclientdll…-gui.dll`, and `brconfig.brls`, which serves as both configurations. The last place *Compile*, *Run* and the other BR commands look, after the three `br.run.*` paths, their variables and the kit, so that an application without the kit can compile. The brls VS Code extension sets it to its own `br` folder. Read at the handshake only. |
 | `br.run.allowDecompile` | boolean | `false` | Let *Decompile* write a source file. Off by default, because where a project keeps its program masters as source the kit forbids decompiling (ONBOARDING STEP 2). Viewing a compiled program's listing is always allowed: it writes nothing. |
 | `br.compile.onSave` | boolean | `false` | Compile a BR source file with BR each time it is saved. BR's verdict appears as a diagnostic on the file until it is next edited. |
+| `br.option88` | boolean | `true` | Check source as BR does with configuration `OPTION 88` on, which accepts a subscript in parentheses, `A(3)`, as before BR 5.04. Off, brls reports each subscript in parentheses with BR's error 1137: BR 5.04 writes subscripts in brackets, `A[3]`. Brackets are accepted either way. Set it to match the BR configuration the program is compiled under. |
 | `br.filelay.folders` | string[] | `["filelay"]` | Folder names whose files are FileIO layouts (`Appendix A` of the kit's ONBOARDING.md), besides any file ending `.lay`. Their `version` and `template` subfolders are not layouts in use and are not indexed. |
 | `br.filelay.extension` | string | "" | The extension a layout in those folders has: FileIO's `layoutextension` setting in fileio.ini, which is none unless set. A file there with another extension is not a layout. |
 | `br.filelay.format.minWidths` | integer[] | `[24,26,8,0,10]` | The least widths of a layout's columns 1 to 5 (name, description, FORM, date, positions) when it is formatted, each counting its comma and the spaces after it. A column is the greater of this and its widest entry with its comma and two spaces. The defaults are the commonest widths in QSMRP's layouts. |
@@ -50,12 +51,14 @@ Each is `br.diagnostics.<key>`, a boolean. One key can govern several rules.
 | `libraries` | on | `not-exported`, `library-function-not-defined`, `unresolved-library` |
 | `mixedAndOr` | on | `mixed-and-or` |
 | `notAnOperator` | on | `ignored-argument`, `not-an-operator`, `evaluates-to-zero` |
+| `parenSubscripts` | on | `paren-subscript` |
 | `reservedNames` | on | `reserved-name`, `reserved-io-target`, `intrinsic-array-name` |
 | `shadowsIntrinsic` | on | `shadows-intrinsic` |
+| `structures` | on | `struct-definition`, `struct-undefined`, `struct-member-type` |
 | `subscriptTypeMismatch` | on | `string-subscript` |
 | `surprisingGrouping` | on | `exponent-associativity`, `negation-binds-tighter` |
-| `syntax` | on | `syntax-error`, `line-too-long`, `duplicate-line-number`, `line-number-order`, `duplicate-option`, `continuation-into-numbered-line`, `bare-label`, `empty-parens-call`, `empty-parens-def`, `bad-assignment-target`, `non-functional-form` |
-| `unclosedBlocks` | on | `unclosed-for`, `unmatched-next`, `unclosed-do`, `unmatched-loop`, `unclosed-if`, `nested-if` |
+| `syntax` | on | `syntax-error`, `line-too-long`, `duplicate-line-number`, `line-number-order`, `duplicate-option`, `continuation-into-numbered-line`, `bare-label`, `empty-parens-call`, `empty-parens-def`, `bad-assignment-target`, `non-functional-form`, `array-as-value` |
+| `unclosedBlocks` | on | `unclosed-for`, `unmatched-next`, `unclosed-do`, `unmatched-loop`, `unclosed-if`, `def-in-block`, `unclosed-select`, `unmatched-select`, `case-after-else`, `case-type`, `else-in-select`, `block-jump-outside`, `continue-target-shared`, `nested-if` |
 | `undefinedTargets` | on | `undefined-target`, `duplicate-target` |
-| `unknownFunctions` | on | `unknown-function`, `unimplemented-function`, `deprecated-function`, `duplicate-function`, `duplicate-parameter`, `redim-unpassed-optional-array`, `unclosed-def`, `intrinsic-missing-arguments`, `intrinsic-arguments`, `missing-argument`, `literal-by-reference`, `argument-type`, `wrong-argument-count`, `library-name-not-a-function` |
+| `unknownFunctions` | on | `unknown-function`, `unimplemented-function`, `deprecated-function`, `duplicate-function`, `duplicate-parameter`, `redim-unpassed-optional-array`, `unclosed-def`, `fnend-without-def`, `fnend-in-then`, `intrinsic-missing-arguments`, `intrinsic-arguments`, `missing-argument`, `literal-by-reference`, `argument-type`, `wrong-argument-count`, `library-name-not-a-function` |
 | `unused` | off | `unused-library`, `unused-parameter`, `unused-dim` |
