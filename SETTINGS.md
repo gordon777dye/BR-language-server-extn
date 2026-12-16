@@ -1,6 +1,6 @@
 # brls settings
 
-<!-- The settings of brls 0.1.8, as the brls extension in this folder reads them. -->
+<!-- The settings of brls 0.1.9, as the brls extension in this folder reads them. -->
 
 brls reads the `br` section. A client may supply it as `initializationOptions` at the
 handshake, in `workspace/didChangeConfiguration`, or by answering brls's `workspace/configuration` request,
@@ -49,6 +49,7 @@ Each is `br.diagnostics.<key>`, a boolean. One key can govern several rules.
 | `fileioSubscripts` | on | `unknown-subscript` |
 | `formats` | on | `bad-using-format`, `using-not-a-form` |
 | `libraries` | on | `not-exported`, `library-function-not-defined`, `unresolved-library` |
+| `longLiteral` | on | `long-literal` |
 | `mixedAndOr` | on | `mixed-and-or` |
 | `notAnOperator` | on | `ignored-argument`, `not-an-operator`, `evaluates-to-zero` |
 | `parenSubscripts` | on | `paren-subscript` |

@@ -3,6 +3,32 @@
 Each release is on the repository's
 [Releases page](https://github.com/gordon777dye/BR-language-server-extn/releases), with its `.vsix`.
 
+## 0.1.9 — 2026-12-15
+
+- **A large workspace no longer runs the server out of memory.** brls held every file's full
+  analysis, about 60 times the size of its source, and a workspace of 1,744 files (86 MB) crashed
+  it while it was indexing. Now it keeps only each file's `LIBRARY` lines (`DEF LIBRARY` headers
+  included), analyses in full the programs those statements name (without their line numbers)
+  and the files you have open, and analyses any other file only when a request needs it: find
+  references, call hierarchy and rename read the callers from disk and drop them afterwards. The
+  same workspace now indexes in about 4 seconds and the server stays under 500 MB. Typing a
+  `LIBRARY` statement that names a new program analyses that program at once. Workspace symbol
+  search no longer lists labels, or functions other than `DEF LIBRARY`, in files that are neither
+  open nor named by a `LIBRARY` statement.
+- **When the server stops, VS Code says so,** with **Restart BR Server** and **Show Output**
+  buttons, instead of leaving compile and the other BR commands to fail with "Client is not
+  running". A command asked of a stopped server offers the same restart, and **BR: Restart
+  Server** now works after a crash.
+- **BR 5.05 FORM formats:** unsigned binary `U` (1, 2, 4 or 8 bytes), `UL` and `UH` (2, 4 or 8),
+  8-byte `B`, `BL` and `BH`, and `FD 10` with up to 18 decimal places. `FD 8` keeps at most 16;
+  each wrong width or place count is BR's error 1006.
+- **A number literal of more than 15 significant digits is warned of (new rule `long-literal`,
+  setting `br.diagnostics.longLiteral`).** From BR 5.05 such a literal is held inexact and compares
+  with a tolerance; `VAL("...")` keeps every digit.
+- The bundled `brconfig.brls` turns on `OPTION 45` (old style window on a field), the one legacy
+  option it lacked.
+- The extension has an icon, and its page in VS Code shows the README.
+
 ## 0.1.8 — 2026-12-10
 
 - **Hover and help carry the latest BR 5.04 reference text:** error 2117 ("The program did not
